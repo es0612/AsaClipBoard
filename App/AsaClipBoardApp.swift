@@ -27,6 +27,8 @@ private struct MenuContent: View {
             Text("クリップボードの読み取りが拒否されています（システム設定 > プライバシーとセキュリティ）")
             Divider()
         }
+        Button("パネルを開く") { model.openPanel() }
+        Divider()
         Button("終了") { NSApplication.shared.terminate(nil) }
             .keyboardShortcut("q")
     }
