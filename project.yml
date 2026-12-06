@@ -2,48 +2,49 @@ name: AsaClipBoard
 options:
   bundleIdPrefix: com.asaclipboard
   deploymentTarget:
-    macOS: "14.0"
+    macOS: "26.0"
   createIntermediateGroups: true
-  defaultConfig: Debug
-  
-configs:
-  Debug: debug
-  Release: release
 
 packages:
-  ClipboardSecurity:
-    path: ./ClipboardSecurity
-  ClipboardCore:
-    path: ./ClipboardCore
-  ClipboardUI:
-    path: ./ClipboardUI
-  KeychainSwift:
-    url: https://github.com/evgenyneu/keychain-swift
-    from: "20.0.0"
+  AsaCore:
+    path: ./AsaCore
+  KeyboardShortcuts:
+    url: https://github.com/sindresorhus/KeyboardShortcuts
+    from: "2.0.0"
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    DEVELOPMENT_TEAM: UUD4WPFJTD
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_HARDENED_RUNTIME: YES
+    MACOSX_DEPLOYMENT_TARGET: "26.0"
 
 targets:
   AsaClipBoard:
     type: application
     platform: macOS
-    deploymentTarget: "14.0"
-    sources: 
-      - AsaClipBoard
-    dependencies:
-      - package: ClipboardUI
-      - package: ClipboardCore
-      - package: ClipboardSecurity
+    deploymentTarget: "26.0"
+    sources:
+      - App
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: AsaClipBoard
+        CFBundleShortVersionString: "0.1.0"
+        CFBundleVersion: "1"
+        LSUIElement: true
+        LSApplicationCategoryType: public.app-category.productivity
+        NSHumanReadableCopyright: "© 2026 Shinya"
     settings:
       base:
-        INFOPLIST_FILE: AsaClipBoard/Info.plist
-        MACOSX_DEPLOYMENT_TARGET: "14.0"
-        SWIFT_VERSION: "5.9"
-        LSUIElement: true
-      configs:
-        Debug:
-          SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
-        Release:
-          SWIFT_COMPILATION_MODE: wholemodule
-          SWIFT_OPTIMIZATION_LEVEL: "-O"
+        PRODUCT_BUNDLE_IDENTIFIER: com.asaclipboard.AsaClipBoard
+        ENABLE_APP_SANDBOX: NO
+        GENERATE_INFOPLIST_FILE: NO
+    dependencies:
+      - package: AsaCore
+      - package: KeyboardShortcuts
 
 schemes:
   AsaClipBoard:
@@ -52,7 +53,3 @@ schemes:
         AsaClipBoard: all
     run:
       config: Debug
-    test:
-      config: Debug
-    archive:
-      config: Release
