@@ -154,7 +154,8 @@
 ### 6.4 データ（v0.1）
 - Item: id, kind(text|image), plainText?, payloadPath（元のクリップボードの全形式）, thumbPath?, contentHash, sourceAppBundleID?, createdAt, lastUsedAt?, pinned
 - **元の形式を丸ごと保存する**（**Claude の判断**: Slack・Notion・Chrome からのリッチテキストやリンクを貼り戻したときに崩さないため。検索用にプレーンテキストも持つ）。貼るときは元の全形式を戻す
-- 種類の決め方: 画像の型（PNG/TIFF）を持ち、ファイル URL を持たないもの → image。それ以外でテキストを持つもの → text。**Finder でコピーしたファイル（ファイル URL）は v0.1 では保存しない**（棚にファイルのアイコンが混ざるのを防ぐ）
+- 種類の決め方: 空白以外の文字を含むプレーンテキストを持つもの → text。テキストが無く、画像の型（PNG/TIFF）を持つもの → image（**Claude の判断**: Word・Pages などは文章のコピーに画像の形式も添えるため、画像を先に見るとスクショ棚に文章が混ざる）。**Finder でコピーしたファイル（ファイル URL）は v0.1 では保存しない**（棚にファイルのアイコンが混ざるのを防ぐ）
+- **このアプリ自身が貼るためにクリップボードへ書いたもの**は、目印の型（`com.asaclipboard.own-write`）を付け、コピーとして数えない（自分の書き込みを拾うと、コピー回数が水増しされるため）
 - 同じ内容（contentHash が一致）を再コピーしたら Item は増やさず、先頭に上げる。**ただしコピーの出来事は毎回 UsageEvent に残す**（**Claude の判断**: 散らばったテンプレは外からコピーして ⌘V で貼られるので、繰り返しのコピーが自動候補の主な材料になる。後から作り直せないデータなので v0.1 から記録する）
 - UsageEvent: id, kind(copy|paste|panelOpen), itemID?, appBundleID?, at, origin?(pin|history|shelf|suggestion), suggestionRank?, suggestedTop3?[itemID]
 
