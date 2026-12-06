@@ -23,7 +23,8 @@
 - 読み取る型（これ以外のデータは読まない）: `public.utf8-plain-text`・`public.utf16-external-plain-text`・`public.rtf`・`public.html`・`public.url`・`public.png`・`public.tiff`。1 回のコピーの合計が 50,000,000 バイトを超えたら保存しない（`.tooLarge`）
 - 秘匿・ファイル・自分の書き込みの判定は**型の一覧だけで先に行い**、除外するもののデータは読まない（パスワードをメモリに読み込まないため）
 - サムネイル: 長辺 320px の PNG
-- 既定のホットキー: Task 0 でオーナーが選んだもの（⌘⇧V は Chrome・Slack・Google Docs の「書式なしで貼り付け」と重なるため候補の 1 つにとどめる）
+- 既定のホットキー: ⌃⌘V（2026-12-06 オーナーが選択。⌘⇧V は Chrome・Slack・Google Docs の「書式なしで貼り付け」と重なるため不採用）
+- パネル: 760×600。スクショ棚: 3 列（2026-12-06 オーナーが選択）
 - 署名: `project.yml` に Apple Development 証明書のチーム（`DEVELOPMENT_TEAM`）を固定する（アドホック署名だとビルドのたびにアクセシビリティの許可が外れる可能性があるため。未確認）
 - コード中のコメント・ログ文言は日本語でも英語でもよいが、UI の文言は日本語
 - データの置き場所: `~/Library/Application Support/AsaClipBoard/`（`asa.sqlite`、`blobs/`、`thumbs/`）
@@ -73,7 +74,7 @@ project.yml                           ← XcodeGen
 
 途中で止まらないよう、人にしかできないことを最初に 1 回で済ませる。
 
-- [ ] **Step 1: 確認ページ（visual-confirm、同じページを republish）で 3 つ選んでもらう** — ① 既定のホットキー（⌘⇧V／⌥⌘V／⌃⌥V。⌘⇧V は書式なし貼り付けと重なる）② パネルの大きさ 2 案 ③ 棚のサムネイルの大きさ 2 案（design.md §6.2 のスケッチが土台）。開いたときの既定のタブは「すべて」に Claude が決める。選ばれた値を Task 7 に書き込む
+- [x] **Step 1: 確認ページ（visual-confirm、同じページを republish）で 3 つ選んでもらう**（2026-12-06: ⌃⌘V・760×600・3 列） — ① 既定のホットキー（⌘⇧V／⌥⌘V／⌃⌥V。⌘⇧V は書式なし貼り付けと重なる）② パネルの大きさ 2 案 ③ 棚のサムネイルの大きさ 2 案（design.md §6.2 のスケッチが土台）。開いたときの既定のタブは「すべて」に Claude が決める。選ばれた値を Task 7 に書き込む
 - [ ] **Step 2: 実データの採取をオーナーに頼む（Task 2 Step 0 用）** — 次の 4 つを 1 つずつクリップボードに入れ、そのたびに Claude が `swift` スクリプトで item ごとの型の一覧をファイルに書き出す: ⌘⌃⇧4 のスクショ／Chrome の「画像をコピー」／Slack の画像のコピー／Keynote か Pages の文章のコピー。スマホからでなく Mac の前で 5 分
 - [ ] **Step 3: 権限はアプリ（AsaClipBoard）のアクセシビリティ 1 つだけ**（Task 8 で 1 回）。Claude の確認では、画面収録やターミナルのアクセシビリティが要る手段（`screencapture`・System Events の keystroke）を使わない。画像は `swift` スクリプトで PNG を作ってクリップボードに置き、パネルはデバッグ用の起動引数 `--debug-open-panel` で開く
 
@@ -336,7 +337,7 @@ public final class CaptureService: Sendable {
 }
 public enum MoveDirection: Sendable { case up, down, left, right }
 public struct PanelState: Sendable, Equatable {
-    public var count: Int; public var columns: Int; public var selected: Int   // 一覧は columns = 1、棚は 4
+    public var count: Int; public var columns: Int; public var selected: Int   // 一覧は columns = 1、棚は 3
     public func moved(_ d: MoveDirection) -> PanelState                         // 端で止まる（回り込まない）
 }
 ```
@@ -414,7 +415,7 @@ enum PasteboardBridge {
 - Consumes: `AppEnvironment`, `ItemStore.list`, `ItemStore.setPinned`, `ItemStore.delete`, `BlobStore.remove`, `PanelState`, `UsageLog.record`（panelOpen）、KeyboardShortcuts
 - Produces:
 ```swift
-extension KeyboardShortcuts.Name { static let openPanel = Self("openPanel", default: /* Task 0 で選ばれたキー */) }
+extension KeyboardShortcuts.Name { static let openPanel = Self("openPanel", default: .init(.v, modifiers: [.control, .command])) }
 @MainActor final class PanelController {
     init(env: AppEnvironment, onPick: @escaping (ClipItem, PasteOrigin) -> Void)
     func toggle()      // 開くとき panelOpen を記録（appBundleID = 開く直前の手前のアプリ）
@@ -425,7 +426,7 @@ extension KeyboardShortcuts.Name { static let openPanel = Self("openPanel", defa
 
 - [ ] **Step 1: Task 0 Step 1 で選ばれた値（ホットキー・パネルの大きさ・サムネイルの大きさ）を `KeyboardShortcuts.Name.openPanel` の既定値と `PanelView` の定数に使う**。起動引数 `--debug-open-panel` で起動直後にパネルを開く
 - [ ] **Step 2: `PanelController` を作る** — `NSPanel`（`.nonactivatingPanel`, `.floating`, マウスのある画面の中央）、Esc とパネル外のクリックで閉じる
-- [ ] **Step 3: `PanelView` を作る** — 上に検索欄と `[すべて|文字|画像]`。すべて・文字は 1 列の一覧（ピン → 履歴、各行にコピー元アプリと時刻）、画像は 4 列のグリッドを日付（今日・昨日・それ以前は日付）で区切る。開くたびに `list(limit: 200)` を読み直す
+- [ ] **Step 3: `PanelView` を作る** — 上に検索欄と `[すべて|文字|画像]`。すべて・文字は 1 列の一覧（ピン → 履歴、各行にコピー元アプリと時刻）、画像は 3 列のグリッドを日付（今日・昨日・それ以前は日付）で区切る。開くたびに `list(limit: 200)` を読み直す
 - [ ] **Step 4: キー操作をつなぐ** — ↑↓←→ は `PanelState.moved`、Enter で `onPick(item, origin)`（origin: ピンの行は `.pin`、画像タブは `.shelf`、それ以外は `.history`）、Space で Quick Look 風の拡大（画像は原寸、テキストは全文）、⌘P でピンの切り替え、⌫ で削除（ファイルも消す）、⌘1〜9 で n 番目を即 `onPick`
 - [ ] **Step 5: Build（Task 6 と同じコマンド） / Expected: `** BUILD SUCCEEDED **`**
 - [ ] **Step 6: 実機確認（Claude が実行）** — `pbcopy` でテキスト 3 件、`swift` スクリプトで画像 2 件を入れ、`--debug-open-panel` で起動してパネルを開く。見た目はオーナーに頼まず、`PanelView` を `ImageRenderer` で PNG に書き出すデバッグ引数 `--debug-render-panel <path>` で確かめる（画面収録の権限が要らない）。一覧に 3 件・画像タブに 2 枚が出ること、**2 回目に開いたときも panelOpen が 2 件目として記録されること**を sqlite3 で確認
