@@ -120,7 +120,7 @@ private struct ItemRow: View {
                     .frame(height: 40).clipShape(RoundedRectangle(cornerRadius: 4))
                 Text("画像").foregroundStyle(.secondary)
             } else {
-                Text(item.plainText?.replacingOccurrences(of: "\n", with: " ⏎ ") ?? "")
+                Text(String((item.plainText ?? "").prefix(300)).replacingOccurrences(of: "\n", with: " ⏎ "))
                     .lineLimit(1).truncationMode(.tail)
             }
             Spacer(minLength: 8)

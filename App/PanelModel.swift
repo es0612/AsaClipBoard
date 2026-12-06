@@ -26,8 +26,9 @@ enum PanelLayout {
 @Observable
 final class PanelModel {
     private(set) var items: [ClipItem] = []
-    var tab: PanelTab = .all { didSet { reload() } }
-    var query: String = "" { didSet { reload() } }
+    var tab: PanelTab = .all { didSet { if !batching { reload() } } }
+    var query: String = "" { didSet { if !batching { reload() } } }
+    @ObservationIgnored private var batching = false
     private(set) var state = PanelState(count: 0, columns: 1)
     var previewing: ClipItem?
 
@@ -46,9 +47,12 @@ final class PanelModel {
         state = PanelState(count: items.count, columns: tab.columns, selected: 0)
     }
 
+    /// 開くたびの初期化。読み込みは 1 回だけにする
     func resetForOpen() {
+        batching = true
         query = ""
         tab = .all
+        batching = false
         previewing = nil
         reload()
     }

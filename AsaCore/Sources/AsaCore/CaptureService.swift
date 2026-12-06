@@ -1,4 +1,6 @@
 import Foundation
+import ImageIO
+import UniformTypeIdentifiers
 
 public enum CaptureResult: Sendable, Equatable {
     case stored(UUID, isNew: Bool)
@@ -23,21 +25,27 @@ public final class CaptureService: Sendable {
     }
 
     public func ingest(_ s: PasteboardSnapshot, sourceApp: String?) -> CaptureResult {
-        let total = s.items.reduce(0) { $0 + $1.values.reduce(0) { $0 + $1.count } }
-        if total > Self.maxTotalBytes { return .skipped(.tooLarge) }
-
         let kind: ItemKind
         let plainText: String?
         let hash: String
         let imageData: Data?
+        let payloadSnapshot: PasteboardSnapshot
         switch Classifier.classify(s) {
         case .skip(let reason):
             return .skipped(reason)
         case .text(let text):
             kind = .text; plainText = text; hash = ContentHash.of(text: text); imageData = nil
-        case .image(let data, _):
-            kind = .image; plainText = nil; hash = ContentHash.of(data: data); imageData = data
+            payloadSnapshot = Self.textOnly(s)
+        case .image(let data, let uti):
+            guard let png = uti == PasteboardTypes.png ? data : Self.pngData(from: data) else {
+                return .skipped(.unsupported)
+            }
+            kind = .image; plainText = nil; hash = ContentHash.of(data: data); imageData = png
+            payloadSnapshot = PasteboardSnapshot(items: [[PasteboardTypes.png: png]])
         }
+        // 上限は「保存する形式に絞った後」の大きさで見る（スクショに添えられた巨大な TIFF で捨てないため）
+        let total = payloadSnapshot.items.reduce(0) { $0 + $1.values.reduce(0) { $0 + $1.count } }
+        if total > Self.maxTotalBytes { return .skipped(.tooLarge) }
 
         let now = clock()
         let item: ClipItem
@@ -54,7 +62,7 @@ public final class CaptureService: Sendable {
                 let id = UUID()
                 var written: [String] = []
                 do {
-                    let payload = try blobs.writePayload(s, id: id)
+                    let payload = try blobs.writePayload(payloadSnapshot, id: id)
                     written.append(payload.path)
                     var thumb: String?
                     if let imageData {
@@ -79,5 +87,29 @@ public final class CaptureService: Sendable {
         try? log.record(UsageEvent(
             kind: .copy, itemID: item.id, itemKind: item.kind, appBundleID: sourceApp, at: now))
         return .stored(item.id, isNew: isNew)
+    }
+
+    /// テキストの項目は、テキスト系の形式だけを残す（文章に添えられた画像の形式は捨てる）
+    static let textTypes: Set<String> = [
+        PasteboardTypes.plainText, PasteboardTypes.utf16PlainText, PasteboardTypes.rtf,
+        PasteboardTypes.html, PasteboardTypes.url,
+    ]
+
+    static func textOnly(_ s: PasteboardSnapshot) -> PasteboardSnapshot {
+        PasteboardSnapshot(items: s.items
+            .map { $0.filter { textTypes.contains($0.key) } }
+            .filter { !$0.isEmpty })
+    }
+
+    /// TIFF などを PNG に変換する（画像は PNG で保存し、PNG で貼る: design §6.2）
+    static func pngData(from data: Data) -> Data? {
+        guard let src = CGImageSourceCreateWithData(data as CFData, nil),
+              let image = CGImageSourceCreateImageAtIndex(src, 0, nil) else { return nil }
+        let out = NSMutableData()
+        guard let dest = CGImageDestinationCreateWithData(out, UTType.png.identifier as CFString, 1, nil) else {
+            return nil
+        }
+        CGImageDestinationAddImage(dest, image, nil)
+        return CGImageDestinationFinalize(dest) ? out as Data : nil
     }
 }

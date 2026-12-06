@@ -34,7 +34,7 @@ final class PanelController: NSObject, NSWindowDelegate {
 
     var isOpen: Bool { panel?.isVisible == true }
 
-    func toggle() { isOpen ? close() : open() }
+    func toggle() { isOpen ? dismiss() : open() }
 
     func open() {
         let front = NSWorkspace.shared.frontmostApplication
@@ -53,6 +53,12 @@ final class PanelController: NSObject, NSWindowDelegate {
     func close() {
         panel?.orderOut(nil)
         model.previewing = nil
+    }
+
+    /// 貼らずに閉じる（Esc・もう一度ホットキー）: 開く前のアプリに入力を戻す
+    func dismiss() {
+        close()
+        previousApp?.activate()
     }
 
     /// デバッグ用: パネルの中身を PNG に書き出す（画面収録の権限は使わない）
@@ -94,28 +100,26 @@ final class PanelController: NSObject, NSWindowDelegate {
         MainActor.assumeIsolated { close() }
     }
 
-    /// true を返したキーは検索欄に渡さない
+    /// true を返したキーは検索欄に渡さない。判定は AsaCore の PanelKeyRouter（変換中は横取りしない）
     private func handle(_ event: NSEvent) -> Bool {
-        let cmd = event.modifierFlags.contains(.command)
-        let chars = event.charactersIgnoringModifiers?.lowercased() ?? ""
-        switch event.keyCode {
-        case 53: // Esc
-            if model.previewing != nil { model.previewing = nil } else { close() }
-            return true
-        case 126: model.move(.up); return true
-        case 125: model.move(.down); return true
-        case 123 where model.tab == .image: model.move(.left); return true
-        case 124 where model.tab == .image: model.move(.right); return true
-        case 36, 76: model.pickSelected(); return true
-        case 48: model.cycleTab(); return true
-        case 49 where model.query.isEmpty && !cmd: model.togglePreview(); return true
-        case 51 where cmd: model.deleteSelected(); return true
-        default: break
+        let composing = (panel?.firstResponder as? NSTextView)?.hasMarkedText() ?? false
+        let context = PanelKeyContext(hasMarkedText: composing, isImageTab: model.tab == .image,
+                                      queryEmpty: model.query.isEmpty, previewing: model.previewing != nil)
+        guard let action = PanelKeyRouter.action(keyCode: event.keyCode,
+                                                 command: event.modifierFlags.contains(.command),
+                                                 characters: event.charactersIgnoringModifiers ?? "",
+                                                 context: context) else { return false }
+        switch action {
+        case .close: dismiss()
+        case .closePreview: model.previewing = nil
+        case .move(let d): model.move(d)
+        case .pick: model.pickSelected()
+        case .cycleTab: model.cycleTab()
+        case .togglePreview: model.togglePreview()
+        case .delete: model.deleteSelected()
+        case .togglePin: model.togglePin()
+        case .pickNumber(let n): model.pick(number: n)
         }
-        guard cmd else { return false }
-        if chars == "p" { model.togglePin(); return true }
-        if chars == "y" { model.togglePreview(); return true }
-        if let n = Int(chars), (1...9).contains(n) { model.pick(number: n); return true }
-        return false
+        return true
     }
 }
