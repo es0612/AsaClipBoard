@@ -6,6 +6,9 @@ struct AsaClipBoardApp: App {
     @State private var model = AppModel()
 
     var body: some Scene {
+        Settings {
+            SettingsView(model: model)
+        }
         MenuBarExtra {
             MenuContent(model: model)
         } label: {
@@ -28,6 +31,8 @@ private struct MenuContent: View {
             Divider()
         }
         Button("パネルを開く") { model.openPanel() }
+        SettingsLink { Text("設定…") }
+            .keyboardShortcut(",")
         Divider()
         Button("終了") { NSApplication.shared.terminate(nil) }
             .keyboardShortcut("q")
