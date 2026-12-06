@@ -3,11 +3,8 @@
 
 # Included file patterns
 included:
-  - AsaClipBoard/
-  - ClipboardCore/Sources/
-  - ClipboardSecurity/Sources/
-  - ClipboardUI/Sources/
-  - IntegrationTests/Sources/
+  - App/
+  - AsaCore/Sources/
 
 # Excluded patterns
 excluded:

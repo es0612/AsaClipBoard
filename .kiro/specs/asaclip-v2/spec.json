@@ -1,0 +1,26 @@
+{
+  "feature": "asaclip-v2",
+  "description": "テンプレの自動提案とスクショ棚を軸にした、AsaClipBoard の作り直し（直接配布の macOS アプリ）",
+  "language": "ja",
+  "phase": "tasks-approved",
+  "approvals": {
+    "requirements": {
+      "generated": true,
+      "approved": true,
+      "note": "design.md が requirements を兼ねる"
+    },
+    "design": {
+      "generated": true,
+      "approved": true
+    },
+    "tasks": {
+      "generated": true,
+      "approved": true
+    }
+  },
+  "created_at": "2026-12-06T00:00:00Z",
+  "updated_at": "2026-12-06T04:40:00Z",
+  "supersedes": "macos-clipboard-manager",
+  "tasks_count": 8,
+  "execution": "Task 1-5: subagent-driven / Task 6-8: この会話で"
+}

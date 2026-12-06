@@ -66,3 +66,6 @@ fastlane/test_output
 .serena/cache
 
 *.backup
+
+## XcodeGen generated project
+AsaClipBoard.xcodeproj/
