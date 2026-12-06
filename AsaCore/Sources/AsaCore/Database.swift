@@ -38,6 +38,22 @@ public final class AsaDatabase: Sendable {
             }
             try db.create(index: "item_on_lastCopiedAt", on: "item", columns: ["lastCopiedAt"])
         }
+        migrator.registerMigration("v2-usage") { db in
+            // itemID は外部キーにしない（項目を消しても出来事は残す）
+            try db.create(table: "usageEvent") { t in
+                t.primaryKey("id", .text)
+                t.column("kind", .text).notNull()
+                t.column("itemID", .text)
+                t.column("itemKind", .text)
+                t.column("appBundleID", .text)
+                t.column("at", .datetime).notNull()
+                t.column("origin", .text)
+                t.column("suggestionRank", .integer)
+                t.column("suggestedTop3", .text).notNull().defaults(to: "[]")
+            }
+            try db.create(index: "usageEvent_on_at", on: "usageEvent", columns: ["at"])
+            try db.create(index: "usageEvent_on_itemID", on: "usageEvent", columns: ["itemID"])
+        }
         return migrator
     }
 }
