@@ -20,6 +20,8 @@ Kiro-style Spec Driven Development implementation using claude code slash comman
 
 ## Development Guidelines
 - Think in English, but generate responses in Japanese (思考は英語、回答の生成は日本語で行うように)
+- 「普段使いで確かめる」計画には、アプリを「アプリケーション」フォルダに入れる手順、ログイン時の自動起動、数日後と終了時に使用ログを集計する予定を、開始の条件として書く。一時フォルダのデバッグ版で始めた 2026-12-06 の回は、記録が 1 日分しか残らなかった（2026-12-22）
+- 使用ログの DB は `sqlite3 "file:<path>?mode=ro"` で開き、件数・日別・種別の集計だけを出す。クリップボードの中身は読まず、報告にも書かない。記録の空白は、アプリが動いていたか（プロセス・インストール先・最終ログ時刻）を確かめるまで「不合格」とせず、「測れていなかった」と分けて書く（2026-12-22）
 
 ## Workflow
 
